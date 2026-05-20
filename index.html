@@ -15,6 +15,34 @@
         h1 { color: #2c3e50; margin-bottom: 5px; }
         p { color: #7f8c8d; margin-top: 5px; font-size: 15px; }
         
+        /* 🔒 [신규 추가] 첫 화면을 완전히 덮어버리는 시작 가림막 스타일 */
+        .start-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ecf0f1; /* 기존 배경색과 일치시켜 문제 유출 밀봉 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999; /* 대시보드와 보드판보다 무조건 위에 노출 */
+        }
+        .start-btn {
+            padding: 20px 40px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: white;
+            background-color: #3498db;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(52, 152, 219, 0.3);
+            transition: all 0.2s ease;
+        }
+        .start-btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+
         /* 대시보드 */
         .dashboard {
             display: flex;
@@ -129,6 +157,11 @@
 </head>
 <body>
 
+    <div class="start-overlay" id="startScreen">
+        <h1 style="margin-bottom: 25px;">🧠 무작위 곱셈 공식 챌린지</h1>
+        <button class="start-btn" onclick="startProgram()">▶️ 게임 시작하기</button>
+    </div>
+
     <h1>무작위 곱셈 공식 챌린지 (30 Cards) 🎮</h1>
     <p>식과 올바르게 전개된 식을 찾아 짝을 맞추세요! 총 15쌍의 문제를 해결해야 합니다.</p>
 
@@ -166,7 +199,6 @@
         function generateRandomFormulaPairs() {
             const pairs = [];
             
-            // 5가지 공식 유형별로 각각 3문제씩 생성하여 총 15쌍을 맞춤
             for (let i = 0; i < 3; i++) {
                 // 유형 1: (x + a)² = x² + 2ax + a²
                 let a1 = getRandomInt(-9, 9, true);
@@ -220,7 +252,7 @@
 
         let selectedCards = [];
         let matchedPairs = 0;
-        let timerStarted = false;
+        let isGameRunning = false; // 🔒 기존 timerStarted 대신 가림막 제어용 상태 변수 활용
         let startTime;
         let timerInterval;
 
@@ -254,15 +286,20 @@
             });
         }
 
+        // 🔒 [신규 추가] 시작하기 버튼 누를 때 발동하는 제어 함수
+        function startProgram() {
+            document.getElementById('startScreen').style.display = 'none'; // 가림막 치우기
+            isGameRunning = true;
+            startTime = Date.now();
+            timerInterval = setInterval(updateTimer, 100); // 가림막이 걷히자마자 타이머 작동
+        }
+
         function onCardClick(e) {
+            // 🔒 가림막이 열리기 전(게임 시작 전)에는 터치 안 되게 방어
+            if (!isGameRunning) return; 
+            
             const clickedCard = e.currentTarget;
             if (clickedCard.classList.contains('matched') || clickedCard.classList.contains('selected') || selectedCards.length >= 2) return;
-
-            if (!timerStarted) {
-                timerStarted = true;
-                startTime = Date.now();
-                timerInterval = setInterval(updateTimer, 100);
-            }
 
             clickedCard.classList.add('selected');
             selectedCards.push(clickedCard);
@@ -279,9 +316,9 @@
                     matchedPairs++;
                     document.getElementById('matchCount').innerText = matchedPairs;
                     
-                    // 15쌍 클리어 조건 체크
                     if (matchedPairs === 15) {
                         clearInterval(timerInterval);
+                        isGameRunning = false; // 클리어 시 조작 비활성화
                         const finalTime = ((Date.now() - startTime) / 1000).toFixed(1);
                         document.getElementById('finalTime').innerText = finalTime;
                         document.getElementById('resultModal').style.display = 'flex';
@@ -303,15 +340,19 @@
 
         function resetGame() {
             clearInterval(timerInterval);
-            timerStarted = false;
+            isGameRunning = false;
             matchedPairs = 0;
             selectedCards = [];
             document.getElementById('matchCount').innerText = '0';
             document.getElementById('timerText').innerText = '0.0';
             document.getElementById('resultModal').style.display = 'none';
+            
+            // 다시 가림막 대기 화면 노출
+            document.getElementById('startScreen').style.display = 'flex';
             createGameBoard();
         }
 
+        // 초기 실행 시 문제만 세팅하고 가림막 상태로 멈춤
         createGameBoard();
     </script>
 </body>
