@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중3 수학: 무작위 곱셈 공식 30장 매치</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #ecf0f1;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #2c3e50; margin-bottom: 5px; }
+        p { color: #7f8c8d; margin-top: 5px; font-size: 15px; }
+        
+        /* 대시보드 */
+        .dashboard {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 25px;
+            background-color: #ffffff;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .dash-item {
+            font-size: 20px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        .highlight {
+            color: #e74c3c;
+        }
+
+        /* 게임판 (5줄 x 6개 = 총 30개로 대폭 확장) */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* 카드 스타일 */
+        .card {
+            background-color: #ffffff;
+            border: 2px solid #bdc3c7;
+            border-radius: 10px;
+            height: 105px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 8px;
+            box-sizing: border-box;
+            user-select: none;
+            color: #2c3e50;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            border-color: #3498db;
+        }
+        .card.selected {
+            background-color: #e8f4fd;
+            border-color: #3498db;
+            color: #2980b9;
+        }
+        .card.matched {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        /* 모달 팝업 */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 100; 
+            left: 0; top: 0;
+            width: 100%; height: 100%; 
+            background-color: rgba(0,0,0,0.5); 
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            max-width: 400px;
+            width: 80%;
+        }
+        .modal-content h2 {
+            color: #2ecc71;
+            font-size: 32px;
+            margin-top: 0;
+        }
+        .modal-content p {
+            font-size: 18px;
+            color: #333;
+            margin: 20px 0;
+        }
+        .modal-button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .modal-button:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>무작위 곱셈 공식 챌린지 (30 Cards) 🎮</h1>
+    <p>식과 올바르게 전개된 식을 찾아 짝을 맞추세요! 총 15쌍의 문제를 해결해야 합니다.</p>
+
+    <div class="dashboard">
+        <div class="dash-item">진행도: <span id="matchCount">0</span> / 15</div>
+        <div class="dash-item">시간: <span id="timerText" class="highlight">0.0</span>초</div>
+    </div>
+
+    <div class="game-board" id="gameBoard"></div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <h2>CLEAR! 🎯</h2>
+            <p>대단합니다! 15개의 문제를 모두 풀어냈습니다.<br>최종 기록: <strong><span id="finalTime">0.0</span>초</strong></p>
+            <button class="modal-button" onclick="resetGame()">새로운 문제로 도전!</button>
+        </div>
+    </div>
+
+    <script>
+        // 무작위 정수 생성 (min ~ max, 0 제외 가능)
+        function getRandomInt(min, max, excludeZero = false) {
+            let num = Math.floor(Math.random() * (max - min + 1)) + min;
+            if (excludeZero && num === 0) return getRandomInt(min, max, excludeZero);
+            return num;
+        }
+
+        // 항 포맷팅 (부호 처리)
+        function formatTerm(num, isFirst = false) {
+            if (num > 0) return isFirst ? `${num}` : `+${num}`;
+            if (num < 0) return `${num}`;
+            return "";
+        }
+
+        // 15쌍(총 30장)의 무작위 곱셈 공식 생성
+        function generateRandomFormulaPairs() {
+            const pairs = [];
+            
+            // 5가지 공식 유형별로 각각 3문제씩 생성하여 총 15쌍을 맞춤
+            for (let i = 0; i < 3; i++) {
+                // 유형 1: (x + a)² = x² + 2ax + a²
+                let a1 = getRandomInt(-9, 9, true);
+                pairs.push({
+                    id: `type1_${i}`,
+                    problem: `(x ${formatTerm(a1)})²`,
+                    answer: `x² ${formatTerm(2*a1)}x ${formatTerm(a1*a1)}`
+                });
+
+                // 유형 2: (ax + b)² = a²x² + 2abx + b²
+                let a2 = getRandomInt(2, 5);
+                let b2 = getRandomInt(-5, 5, true);
+                pairs.push({
+                    id: `type2_${i}`,
+                    problem: `(${a2}x ${formatTerm(b2)})²`,
+                    answer: `${a2*a2}x² ${formatTerm(2*a2*b2)}x ${formatTerm(b2*b2)}`
+                });
+
+                // 유형 3: (x + a)(x - a) = x² - a² (합차)
+                let a3 = getRandomInt(2, 12);
+                pairs.push({
+                    id: `type3_${i}`,
+                    problem: `(x + ${a3})(x - ${a3})`,
+                    answer: `x² - ${a3*a3}`
+                });
+
+                // 유형 4: (x + a)(x + b) = x² + (a+b)x + ab
+                let a4 = getRandomInt(-8, 8, true);
+                let b4 = getRandomInt(-8, 8, true);
+                if (a4 === b4) b4 += 1;
+                pairs.push({
+                    id: `type4_${i}`,
+                    problem: `(x ${formatTerm(a4)})(x ${formatTerm(b4)})`,
+                    answer: `x² ${formatTerm(a4+b4)}x ${formatTerm(a4*b4)}`
+                });
+
+                // 유형 5: (ax + b)(cx + d) = acx² + (ad+bc)x + bd
+                let a5 = getRandomInt(2, 4);
+                let b5 = getRandomInt(-4, 4, true);
+                let c5 = getRandomInt(2, 4);
+                let d5 = getRandomInt(-4, 4, true);
+                pairs.push({
+                    id: `type5_${i}`,
+                    problem: `(${a5}x ${formatTerm(b5)})(${c5}x ${formatTerm(d5)})`,
+                    answer: `${a5*c5}x² ${formatTerm(a5*d5+b5*c5)}x ${formatTerm(b5*d5)}`
+                });
+            }
+
+            return pairs;
+        }
+
+        let selectedCards = [];
+        let matchedPairs = 0;
+        let timerStarted = false;
+        let startTime;
+        let timerInterval;
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // 게임판 생성
+        function createGameBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = ''; 
+            
+            const rawPairs = generateRandomFormulaPairs();
+            let cardSet = [];
+            
+            rawPairs.forEach(pair => {
+                cardSet.push({ id: pair.id, text: pair.problem });
+                cardSet.push({ id: pair.id, text: pair.answer });
+            });
+
+            const shuffledCards = shuffle(cardSet);
+
+            shuffledCards.forEach((data, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.innerText = data.text;
+                card.dataset.id = data.id;
+                card.dataset.index = index;
+                card.addEventListener('click', onCardClick);
+                board.appendChild(card);
+            });
+        }
+
+        function onCardClick(e) {
+            const clickedCard = e.currentTarget;
+            if (clickedCard.classList.contains('matched') || clickedCard.classList.contains('selected') || selectedCards.length >= 2) return;
+
+            if (!timerStarted) {
+                timerStarted = true;
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 100);
+            }
+
+            clickedCard.classList.add('selected');
+            selectedCards.push(clickedCard);
+
+            if (selectedCards.length === 2) checkMatch();
+        }
+
+        function checkMatch() {
+            const [card1, card2] = selectedCards;
+            if (card1.dataset.id === card2.dataset.id && card1.dataset.index !== card2.dataset.index) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    document.getElementById('matchCount').innerText = matchedPairs;
+                    
+                    // 15쌍 클리어 조건 체크
+                    if (matchedPairs === 15) {
+                        clearInterval(timerInterval);
+                        const finalTime = ((Date.now() - startTime) / 1000).toFixed(1);
+                        document.getElementById('finalTime').innerText = finalTime;
+                        document.getElementById('resultModal').style.display = 'flex';
+                    }
+                }, 300);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('selected');
+                    card2.classList.remove('selected');
+                }, 600);
+            }
+            setTimeout(() => { selectedCards = []; }, 600);
+        }
+
+        function updateTimer() {
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            document.getElementById('timerText').innerText = elapsed;
+        }
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            timerStarted = false;
+            matchedPairs = 0;
+            selectedCards = [];
+            document.getElementById('matchCount').innerText = '0';
+            document.getElementById('timerText').innerText = '0.0';
+            document.getElementById('resultModal').style.display = 'none';
+            createGameBoard();
+        }
+
+        createGameBoard();
+    </script>
+</body>
+</html>
