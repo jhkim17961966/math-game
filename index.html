@@ -15,16 +15,16 @@
         h1 { color: #2c3e50; margin-bottom: 5px; }
         p { color: #7f8c8d; margin-top: 5px; font-size: 15px; }
         
-        /* 🔒 [신규 추가] 첫 화면을 완전히 덮어버리는 시작 가림막 스타일 */
+        /* 첫 화면을 완전히 덮어버리는 시작 가림막 스타일 */
         .start-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background-color: #ecf0f1; /* 기존 배경색과 일치시켜 문제 유출 밀봉 */
+            background-color: #ecf0f1;
             display: flex;
             justify-content: center;
             align-items: center;
             flex-direction: column;
-            z-index: 9999; /* 대시보드와 보드판보다 무조건 위에 노출 */
+            z-index: 9999;
         }
         .start-btn {
             padding: 20px 40px;
@@ -66,7 +66,7 @@
             color: #e74c3c;
         }
 
-        /* 게임판 (5줄 x 6개 = 총 30개로 대폭 확장) */
+        /* 게임판 (5줄 x 6개 = 총 30개) */
         .game-board {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
@@ -181,68 +181,92 @@
     </div>
 
     <script>
-        // 무작위 정수 생성 (min ~ max, 0 제외 가능)
         function getRandomInt(min, max, excludeZero = false) {
             let num = Math.floor(Math.random() * (max - min + 1)) + min;
             if (excludeZero && num === 0) return getRandomInt(min, max, excludeZero);
             return num;
         }
 
-        // 항 포맷팅 (부호 처리)
         function formatTerm(num, isFirst = false) {
             if (num > 0) return isFirst ? `${num}` : `+${num}`;
             if (num < 0) return `${num}`;
             return "";
         }
 
-        // 15쌍(총 30장)의 무작위 곱셈 공식 생성
+        // 🛠️ 중복 검증 시스템이 내장된 문제 생성 로직
         function generateRandomFormulaPairs() {
             const pairs = [];
+            const createdProblems = new Set(); // 생성된 문제의 텍스트들을 고유하게 저장하는 창고
             
             for (let i = 0; i < 3; i++) {
-                // 유형 1: (x + a)² = x² + 2ax + a²
-                let a1 = getRandomInt(-9, 9, true);
+                // 유형 1: (x + a)²
+                let p1, a1;
+                do {
+                    a1 = getRandomInt(-9, 9, true);
+                    p1 = `(x ${formatTerm(a1)})²`;
+                } while (createdProblems.has(p1)); // 중복된 텍스트가 있다면 다시 생성
+                createdProblems.add(p1);
                 pairs.push({
                     id: `type1_${i}`,
-                    problem: `(x ${formatTerm(a1)})²`,
+                    problem: p1,
                     answer: `x² ${formatTerm(2*a1)}x ${formatTerm(a1*a1)}`
                 });
 
-                // 유형 2: (ax + b)² = a²x² + 2abx + b²
-                let a2 = getRandomInt(2, 5);
-                let b2 = getRandomInt(-5, 5, true);
+                // 유형 2: (ax + b)²
+                let p2, a2, b2;
+                do {
+                    a2 = getRandomInt(2, 5);
+                    b2 = getRandomInt(-5, 5, true);
+                    p2 = `(${a2}x ${formatTerm(b2)})²`;
+                } while (createdProblems.has(p2));
+                createdProblems.add(p2);
                 pairs.push({
                     id: `type2_${i}`,
-                    problem: `(${a2}x ${formatTerm(b2)})²`,
+                    problem: p2,
                     answer: `${a2*a2}x² ${formatTerm(2*a2*b2)}x ${formatTerm(b2*b2)}`
                 });
 
-                // 유형 3: (x + a)(x - a) = x² - a² (합차)
-                let a3 = getRandomInt(2, 12);
+                // 유형 3: (x + a)(x - a)
+                let p3, a3;
+                do {
+                    a3 = getRandomInt(2, 12);
+                    p3 = `(x + ${a3})(x - ${a3})`;
+                } while (createdProblems.has(p3));
+                createdProblems.add(p3);
                 pairs.push({
                     id: `type3_${i}`,
-                    problem: `(x + ${a3})(x - ${a3})`,
+                    problem: p3,
                     answer: `x² - ${a3*a3}`
                 });
 
-                // 유형 4: (x + a)(x + b) = x² + (a+b)x + ab
-                let a4 = getRandomInt(-8, 8, true);
-                let b4 = getRandomInt(-8, 8, true);
-                if (a4 === b4) b4 += 1;
+                // 유형 4: (x + a)(x + b)
+                let p4, a4, b4;
+                do {
+                    a4 = getRandomInt(-8, 8, true);
+                    b4 = getRandomInt(-8, 8, true);
+                    if (a4 === b4) b4 += 1;
+                    p4 = `(x ${formatTerm(a4)})(x ${formatTerm(b4)})`;
+                } while (createdProblems.has(p4));
+                createdProblems.add(p4);
                 pairs.push({
                     id: `type4_${i}`,
-                    problem: `(x ${formatTerm(a4)})(x ${formatTerm(b4)})`,
+                    problem: p4,
                     answer: `x² ${formatTerm(a4+b4)}x ${formatTerm(a4*b4)}`
                 });
 
-                // 유형 5: (ax + b)(cx + d) = acx² + (ad+bc)x + bd
-                let a5 = getRandomInt(2, 4);
-                let b5 = getRandomInt(-4, 4, true);
-                let c5 = getRandomInt(2, 4);
-                let d5 = getRandomInt(-4, 4, true);
+                // 유형 5: (ax + b)(cx + d)
+                let p5, a5, b5, c5, d5;
+                do {
+                    a5 = getRandomInt(2, 4);
+                    b5 = getRandomInt(-4, 4, true);
+                    c5 = getRandomInt(2, 4);
+                    d5 = getRandomInt(-4, 4, true);
+                    p5 = `(${a5}x ${formatTerm(b5)})(${c5}x ${formatTerm(d5)})`;
+                } while (createdProblems.has(p5));
+                createdProblems.add(p5);
                 pairs.push({
                     id: `type5_${i}`,
-                    problem: `(${a5}x ${formatTerm(b5)})(${c5}x ${formatTerm(d5)})`,
+                    problem: p5,
                     answer: `${a5*c5}x² ${formatTerm(a5*d5+b5*c5)}x ${formatTerm(b5*d5)}`
                 });
             }
@@ -252,7 +276,7 @@
 
         let selectedCards = [];
         let matchedPairs = 0;
-        let isGameRunning = false; // 🔒 기존 timerStarted 대신 가림막 제어용 상태 변수 활용
+        let isGameRunning = false;
         let startTime;
         let timerInterval;
 
@@ -260,7 +284,6 @@
             return array.sort(() => Math.random() - 0.5);
         }
 
-        // 게임판 생성
         function createGameBoard() {
             const board = document.getElementById('gameBoard');
             board.innerHTML = ''; 
@@ -286,16 +309,14 @@
             });
         }
 
-        // 🔒 [신규 추가] 시작하기 버튼 누를 때 발동하는 제어 함수
         function startProgram() {
-            document.getElementById('startScreen').style.display = 'none'; // 가림막 치우기
+            document.getElementById('startScreen').style.display = 'none';
             isGameRunning = true;
             startTime = Date.now();
-            timerInterval = setInterval(updateTimer, 100); // 가림막이 걷히자마자 타이머 작동
+            timerInterval = setInterval(updateTimer, 100);
         }
 
         function onCardClick(e) {
-            // 🔒 가림막이 열리기 전(게임 시작 전)에는 터치 안 되게 방어
             if (!isGameRunning) return; 
             
             const clickedCard = e.currentTarget;
@@ -318,7 +339,7 @@
                     
                     if (matchedPairs === 15) {
                         clearInterval(timerInterval);
-                        isGameRunning = false; // 클리어 시 조작 비활성화
+                        isGameRunning = false;
                         const finalTime = ((Date.now() - startTime) / 1000).toFixed(1);
                         document.getElementById('finalTime').innerText = finalTime;
                         document.getElementById('resultModal').style.display = 'flex';
@@ -347,12 +368,10 @@
             document.getElementById('timerText').innerText = '0.0';
             document.getElementById('resultModal').style.display = 'none';
             
-            // 다시 가림막 대기 화면 노출
             document.getElementById('startScreen').style.display = 'flex';
             createGameBoard();
         }
 
-        // 초기 실행 시 문제만 세팅하고 가림막 상태로 멈춤
         createGameBoard();
     </script>
 </body>
